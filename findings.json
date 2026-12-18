@@ -1,0 +1,7 @@
+{
+  "overview": "At familiar cameras, weighting rare temperatures lowered error across temperature bins but raised average error per frame. Inverse square-root weighting alone gave the whole gain; LDS and FDS added nothing detectable. At new sites the image models were about as accurate as a constant, and a model of latitude, date and hour without pixels beat every image model.",
+  "results": "Most of the familiar-camera macro gain came from bins with fewer than ten test frames. Every paired interval for LDS against SQINV, and for adding FDS, included zero, in both protocols. These intervals resample sites and training seeds.",
+  "views": "Ground-only images gave the lowest per-frame error at familiar cameras, and sky-only images the highest. At new sites the sky view raised macro error, while the ground view's interval included zero.",
+  "cameras": "Rotating all sites through six folds, the metadata model was the most accurate method in every fold. LDS + FDS raised per-frame error at most cameras, and plain L1 beat the constant median in only two folds.",
+  "limits": "Labels are the nearest station report within 90 minutes of each frame, not the conditions at the camera. The image encoder stayed frozen, so these results do not test end-to-end DIR training."
+}

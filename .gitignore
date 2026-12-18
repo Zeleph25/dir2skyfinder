@@ -8,4 +8,9 @@ __pycache__/
 *.log
 *.part
 results/tmp/
-
+/SkyFinder-DIR.aux
+/SkyFinder-DIR.out
+/SkyFinder-illustrated.pdf
+/report/*.aux
+/report/*.out
+/report/SkyFinder-DIR.pdf

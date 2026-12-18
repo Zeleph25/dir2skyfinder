@@ -1,0 +1,8 @@
+split,bins_without_training,frames,bins
+seen,0,0,
+unseen0,0,0,
+unseen1,0,0,
+unseen2,1,2,-16
+unseen3,8,49,-28 -27 -25 -24 -23 -21 -19 -17
+unseen4,0,0,
+unseen5,1,1,45

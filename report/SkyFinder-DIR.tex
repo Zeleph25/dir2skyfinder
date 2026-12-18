@@ -1,0 +1,426 @@
+% Compile twice with pdfLaTeX from the directory containing this file.
+% Every number comes from numbers.tex, which report_numbers.py writes from results/.
+% Figure 1 uses SkyFinder camera 19834.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=26mm,top=24mm,bottom=24mm,footskip=12mm]{geometry}
+\usepackage{amsmath,booktabs,graphicx}
+\usepackage[hypcap=false,font=small,labelfont=bf,labelsep=period,skip=6pt]{caption}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Estimating air temperature from SkyFinder images},
+  pdfauthor={Adam Bekkar},pdfsubject={Deep imbalanced regression for webcam images}}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{1.5pt}
+\setlength{\intextsep}{12pt}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\emergencystretch}{1em}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\degC}{\ensuremath{^{\circ}\mathrm{C}}}
+\newcommand{\tc}[1]{#1\,\ensuremath{^{\circ}\mathrm{C}}}
+\newcommand{\Lone}{\ensuremath{\ell_1}}
+\newcommand{\term}[1]{\par\smallskip\noindent\textbf{#1.}\enspace}
+\makeatletter
+\input{numbers}
+% \R{key} prints a generated value and stops the build if the key is missing.
+\newcommand{\R}[1]{\ifcsname R@#1\endcsname\csname R@#1\endcsname
+  \else\errmessage{Missing generated value #1}\fi}
+\makeatother
+% A score with its seed standard deviation.
+\newcommand{\Rsd}[1]{\R{#1}\,{\scriptsize$\pm$\,\R{#1_std}}}
+\raggedbottom
+\begin{document}
+
+\begin{center}
+  {\fontsize{19}{23}\selectfont\bfseries Estimating air temperature\\from SkyFinder images\par}
+  \vspace{7pt}
+  {\large Adam Bekkar\par}
+\end{center}
+\begin{abstract}
+I evaluated whether distribution smoothing improves air temperature
+estimates from individual webcam images, using \R{a.retained} frames from
+\R{seen.n_cameras} SkyFinder cameras, each labelled with a station report
+taken within \R{a.max_gap_min} minutes. For held-out weeks at familiar cameras,
+inverse square-root weighting alone reduced mean absolute error averaged over
+temperature bins from \tc{\R{seen.full.plain.macro_mae}} to
+\tc{\R{seen.full.sqrt_inv.macro_mae}}, while raising the average error per image
+from \tc{\R{seen.full.plain.mae}} to \tc{\R{seen.full.sqrt_inv.mae}}. Label
+distribution smoothing (LDS) and feature distribution smoothing (FDS) added no
+detectable gain to it. At \R{a.sites} sites that their models never saw, the image
+models were about as accurate as a constant prediction, and a model of place, date
+and hour without pixels was far more accurate at both familiar and unseen cameras.
+\end{abstract}
+
+\section{Prediction task and data}
+Most training images show moderate conditions. A model can therefore
+achieve a low average error while making large errors on very cold or
+hot days. Deep imbalanced regression (DIR) uses the proximity of labels
+to share information across neighbouring temperatures~\cite{dir}.
+I compare this approach with simple reweighting and test whether the
+results persist when the model encounters a new site.
+
+SkyFinder pairs outdoor webcam images with sky masks and observations from
+nearby weather stations~\cite{sky}. The target is the station air temperature
+at the time of a frame, in \degC. The image models receive no camera
+identifier, timestamp, coordinates or weather fields.
+
+\term{Label timing}
+Filenames give the capture time in UTC, except at camera 9730, whose clock
+runs five hours behind; I checked this by comparing when each camera's frames
+look dark with the solar elevation. Measured this way, the release attaches a
+station report more than 12 hours from the frame to \R{t.all.over_12h}\% of its
+labels (\R{t.west.over_12h}\% for cameras west of $60^{\circ}$\,W), and more than
+three hours to \R{t.all.over_3h}\%. Each frame therefore takes the temperature of
+the nearest report from its camera's station within \R{a.max_gap_min} minutes.
+Over 60 to 90 minutes, station temperature changes by about \tc{1} on average.
+This kept \R{a.kept_pct}\% of the matched frames and changed the value of
+\R{a.relabelled_pct}\% of those kept.
+
+\term{Selection}
+Of \R{a.metadata} metadata records, \R{a.unlisted} referred to cameras without a
+public archive. I excluded \R{a.missing_temperature} missing or invalid
+temperatures and \R{a.inconsistent_temperature} readings that differed from their
+own METAR or SYNOP report by more than \tc{2}. Camera 10917 had an empty sky mask.
+After matching frames to timely reports, I removed all \R{a.duplicate_frames}
+occurrences of repeated full-scene images, identified by hashing the resized
+pixels. Of the remaining \R{a.retained} frames, \R{unseen.n_cold}
+(\R{a.cold_pct}\%) are below \tc{0} and \R{unseen.n_hot} (\R{a.hot_pct}\%) are
+at least \tc{30}. This imbalance motivates evaluating errors both per frame and
+per degree.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=.324\linewidth]{figures/full.jpg}\hfill
+\includegraphics[width=.324\linewidth]{figures/sky.jpg}\hfill
+\includegraphics[width=.324\linewidth]{figures/ground.jpg}
+\captionof{figure}{Full scene, sky only and ground only at camera 19834 on 13 May 2014.
+The ground view includes all non-sky pixels. The panels show the cropped frame
+before resizing to the model input.}\label{fig:views}
+\end{minipage}
+\end{center}
+
+\noindent
+To limit exposure to printed timestamps and temperatures, I cropped 9\%
+from the top and bottom of each frame. I applied the supplied binary mask or
+its complement and replaced hidden pixels with the ImageNet mean colour
+before resizing to $160\times160$ pixels. Each comparison uses the same
+frames in all three views (Figure~\ref{fig:views}).
+
+\section{Experimental design}
+\subsection{Evaluation protocols}
+
+\term{Held-out weeks}
+All cameras follow the same calendar. Starting on 1 January 2011, the first
+week of each 28-day block alternates between validation and test. I left
+two days unused on either side of each held-out week. Training can include
+earlier and later observations from the same camera. This protocol measures
+interpolation across gaps in a historical archive.
+
+\term{Held-out sites}
+Cameras within 15\,km of each other, or reporting the same weather station,
+form \R{a.sites} sites. I spread the sites over six folds of similar size,
+largest first. Each fold is the test set once, the next fold validates and the
+other four train, so every frame is predicted by a model that never saw its
+site. Scores pool the six test folds.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\captionof{table}{Frame counts by protocol. Buffer frames are excluded from fitting and scoring.
+For held-out sites, training and validation sizes average the six folds and the test column pools them.
+Cold and hot are subsets of the test set, below \tc{0} and at least \tc{30}.}\label{tab:splits}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Protocol & Training & Validation & Test & Buffer & Cold & Hot \\
+\midrule
+Held-out weeks & \R{s.seen.train} & \R{s.seen.val} & \R{seen.n_test} & \R{s.seen.gap} & \R{seen.n_cold} & \R{seen.n_hot} \\
+Held-out sites & \R{s.unseen.train} & \R{s.unseen.val} & \R{unseen.n_test} & \R{s.unseen.gap} & \R{unseen.n_cold} & \R{unseen.n_hot} \\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+\end{center}
+
+\subsection{Adaptation of deep imbalanced regression}
+A frozen ImageNet ResNet-34 maps each image to 512 features. A trainable
+regression head applies a 128-unit ReLU layer, 20\% dropout and a linear
+output. Only training data determine feature normalisation and output
+scaling. I adapted the AgeDB implementation of Yang et al.~\cite{dir,code}
+to continuous temperatures, including negative values.
+
+For each observed temperature $y_i$, define $b_i=\lfloor y_i\rfloor$ and
+let $n_b$ denote the number of training frames in bin $[b,b+1)$. The loss
+is the mean of $w_{b_i}|\hat y_i-y_i|$. Plain \Lone{} uses unit weights.
+Inverse square-root weighting (SQINV) and label distribution smoothing
+(LDS) use, respectively,
+\[
+ w_b^{\mathrm{SQINV}}\propto n_b^{-1/2},\qquad
+ w_b^{\mathrm{LDS}}\propto
+ \left(\sum_{j=-2}^{2}K_j\sqrt{n_{b+j}}\right)^{-1}.
+\]
+Here $K$ is the five-bin Gaussian window from AgeDB with $\sigma=2$. Weights
+have mean one across training frames. As in the AgeDB code, LDS smooths the
+square-root counts before inversion. The regression target keeps its original
+precision.
+
+Feature distribution smoothing (FDS) estimates hidden-feature means and
+variances by bin with momentum 0.9 and, from epoch two, shifts and rescales each
+channel towards the statistics of neighbouring bins during training. It differs
+from the AgeDB code in three ways: it renormalises the window over occupied
+neighbouring bins instead of reflecting at the edges, it needs two observations
+for a variance, and it computes each epoch's statistics in a full pass after
+that epoch. I tested FDS with unit weights and with LDS weights. At inference
+the model bypasses FDS and needs no label.
+
+\term{Optimisation}
+I trained each head with AdamW, learning rate $10^{-3}$, weight decay 0.01
+and batches of 1,024 for up to 100 epochs, stopping after 15 epochs without a
+lower validation macro MAE (Section~\ref{sec:results}). Checkpoint selection
+starts at epoch two for every method, so that an FDS run always returns a
+model trained with FDS. Seeds 0--9 are paired across methods for held-out
+weeks and seeds 0--4 for each site fold, giving \R{runs.n} fits. The median
+selected epoch for full scenes was \R{e.seen.plain} for plain \Lone{} and
+\R{e.seen.both} for LDS + FDS on held-out weeks, and \R{e.unseen.plain} and
+\R{e.unseen.both} on held-out sites. Of the \R{runs.n} runs, \R{runs.at_cap}
+selected the last epoch.
+
+\term{Baselines without images}
+Training medians predict a constant (global), one value per camera, per camera
+and calendar month, or, for new sites, per month with southern sites shifted by
+six months. A boosted-tree model with fixed settings uses camera, day of year
+and solar hour for familiar cameras, and absolute latitude, hemisphere-adjusted
+day of year and solar hour for new sites. These baselines use information that
+the image models are denied. They show how much an image adds, not a fair
+contest between methods.
+
+\section{Results}\label{sec:results}
+
+Mean absolute error (MAE) gives every test frame equal weight. The primary
+metric, macro MAE, gives equal weight to each occupied one-degree test bin.
+For the set $\mathcal{B}$ of such bins and the corresponding test indices $I_b$,
+\[
+  \operatorname{MAE}_{\mathrm{macro}}=
+  \frac{1}{|\mathcal B|}\sum_{b\in\mathcal B}
+  \frac{1}{|I_b|}\sum_{i\in I_b}|\hat y_i-y_i|.
+\]
+Macro (10+) restricts $\mathcal B$ to bins with at least ten test frames:
+\R{seen.n_bins_10} of \R{seen.n_bins} bins for held-out weeks and
+\R{unseen.n_bins_10} of \R{unseen.n_bins} for held-out sites. Every held-out-week
+test bin has training frames. At held-out sites, \R{u.unseen.frames} test frames
+in \R{u.unseen.folds} folds fall in bins that the fold's training sites never
+reach, so the model must extrapolate there. I computed each metric for each
+seed and then averaged.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\captionof{table}{Full-scene test errors in \degC. Macro MAE shows the mean and sample
+standard deviation across seeds. Baselines use no image and are deterministic.
+Cold and hot report per-frame MAE in the ranges of Table~\ref{tab:splits}.}\label{tab:full}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Test set & Method & MAE & Macro MAE & Macro (10+) & Cold & Hot \\
+\midrule
+Familiar cameras & Global median & \R{seen.none.global_median.mae} & \R{seen.none.global_median.macro_mae} & \R{seen.none.global_median.macro_mae_10} & \R{seen.none.global_median.cold_mae} & \R{seen.none.global_median.hot_mae}\\
+ & Camera median & \R{seen.none.camera_median.mae} & \R{seen.none.camera_median.macro_mae} & \R{seen.none.camera_median.macro_mae_10} & \R{seen.none.camera_median.cold_mae} & \R{seen.none.camera_median.hot_mae}\\
+ & Camera and month & \R{seen.none.camera_month_median.mae} & \R{seen.none.camera_month_median.macro_mae} & \R{seen.none.camera_month_median.macro_mae_10} & \R{seen.none.camera_month_median.cold_mae} & \R{seen.none.camera_month_median.hot_mae}\\
+ & Metadata model & \R{seen.none.metadata_model.mae} & \R{seen.none.metadata_model.macro_mae} & \R{seen.none.metadata_model.macro_mae_10} & \R{seen.none.metadata_model.cold_mae} & \R{seen.none.metadata_model.hot_mae}\\
+ & Plain \Lone & \R{seen.full.plain.mae} & \Rsd{seen.full.plain.macro_mae} & \R{seen.full.plain.macro_mae_10} & \R{seen.full.plain.cold_mae} & \R{seen.full.plain.hot_mae}\\
+ & SQINV & \R{seen.full.sqrt_inv.mae} & \Rsd{seen.full.sqrt_inv.macro_mae} & \R{seen.full.sqrt_inv.macro_mae_10} & \R{seen.full.sqrt_inv.cold_mae} & \R{seen.full.sqrt_inv.hot_mae}\\
+ & SQINV + LDS & \R{seen.full.lds.mae} & \Rsd{seen.full.lds.macro_mae} & \R{seen.full.lds.macro_mae_10} & \R{seen.full.lds.cold_mae} & \R{seen.full.lds.hot_mae}\\
+ & FDS & \R{seen.full.fds.mae} & \Rsd{seen.full.fds.macro_mae} & \R{seen.full.fds.macro_mae_10} & \R{seen.full.fds.cold_mae} & \R{seen.full.fds.hot_mae}\\
+ & LDS + FDS & \R{seen.full.both.mae} & \Rsd{seen.full.both.macro_mae} & \R{seen.full.both.macro_mae_10} & \R{seen.full.both.cold_mae} & \R{seen.full.both.hot_mae}\\
+\midrule
+Unseen sites & Global median & \R{unseen.none.global_median.mae} & \R{unseen.none.global_median.macro_mae} & \R{unseen.none.global_median.macro_mae_10} & \R{unseen.none.global_median.cold_mae} & \R{unseen.none.global_median.hot_mae}\\
+ & Season median & \R{unseen.none.season_median.mae} & \R{unseen.none.season_median.macro_mae} & \R{unseen.none.season_median.macro_mae_10} & \R{unseen.none.season_median.cold_mae} & \R{unseen.none.season_median.hot_mae}\\
+ & Metadata model & \R{unseen.none.metadata_model.mae} & \R{unseen.none.metadata_model.macro_mae} & \R{unseen.none.metadata_model.macro_mae_10} & \R{unseen.none.metadata_model.cold_mae} & \R{unseen.none.metadata_model.hot_mae}\\
+ & Plain \Lone & \R{unseen.full.plain.mae} & \Rsd{unseen.full.plain.macro_mae} & \R{unseen.full.plain.macro_mae_10} & \R{unseen.full.plain.cold_mae} & \R{unseen.full.plain.hot_mae}\\
+ & SQINV & \R{unseen.full.sqrt_inv.mae} & \Rsd{unseen.full.sqrt_inv.macro_mae} & \R{unseen.full.sqrt_inv.macro_mae_10} & \R{unseen.full.sqrt_inv.cold_mae} & \R{unseen.full.sqrt_inv.hot_mae}\\
+ & SQINV + LDS & \R{unseen.full.lds.mae} & \Rsd{unseen.full.lds.macro_mae} & \R{unseen.full.lds.macro_mae_10} & \R{unseen.full.lds.cold_mae} & \R{unseen.full.lds.hot_mae}\\
+ & FDS & \R{unseen.full.fds.mae} & \Rsd{unseen.full.fds.macro_mae} & \R{unseen.full.fds.macro_mae_10} & \R{unseen.full.fds.cold_mae} & \R{unseen.full.fds.hot_mae}\\
+ & LDS + FDS & \R{unseen.full.both.mae} & \Rsd{unseen.full.both.macro_mae} & \R{unseen.full.both.macro_mae_10} & \R{unseen.full.both.cold_mae} & \R{unseen.full.both.hot_mae}\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+\end{center}
+
+\term{Familiar cameras}
+Every reweighted model traded per-frame accuracy for accuracy across degrees
+(Table~\ref{tab:full}). Relative to plain \Lone{}, SQINV changed macro MAE by
+\tc{\R{x.seen.full.sqrt_inv.plain.macro_mae}} and MAE by
+\tc{\R{x.seen.full.sqrt_inv.plain.mae}}. Adding LDS to SQINV, or FDS to LDS,
+changed neither metric detectably (Table~\ref{tab:deltas}), and FDS alone
+behaved like plain \Lone{}. Most of the macro gain sits in sparse bins: with the
+ten-frame rule, LDS + FDS changed macro MAE by only
+\tc{\R{x.seen.full.both.plain.macro_mae_10}}. No image model matched the
+metadata model, whose MAE was \tc{\R{seen.none.metadata_model.mae}} and whose
+macro MAE was \tc{\R{seen.none.metadata_model.macro_mae}}.
+
+\term{Unseen sites}
+Plain \Lone{} changed MAE by \tc{\R{x.unseen.full.plain.global_median.mae}}
+relative to the constant training median. It was more accurate than that
+median at \R{c.unseen.plain.beats_median} of \R{unseen.n_cameras} cameras and in
+\R{f.plain_beats_median} of \R{f.n} folds. Reweighting again lowered macro MAE,
+while the rise in MAE had an interval that included zero. LDS and FDS again
+added nothing detectable to SQINV. A monthly median that knows the hemisphere reached
+\tc{\R{unseen.none.season_median.mae}}, and the metadata model
+\tc{\R{unseen.none.metadata_model.mae}}.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\captionof{table}{Paired changes in full-scene error, candidate minus reference, in \degC. Negative
+values favour the candidate. Brackets give 95\% intervals from 2,000 draws that resample
+test sites and seeds. The first three rows were the primary comparisons.}\label{tab:deltas}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllll@{}}
+\toprule
+& \multicolumn{2}{c}{Familiar cameras} & \multicolumn{2}{c}{Unseen sites}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Comparison & MAE & Macro MAE & MAE & Macro MAE\\
+\midrule
+LDS + FDS vs plain &
+  \R{d.seen.full.both.full.plain.mae} {\scriptsize\R{d.seen.full.both.full.plain.mae.ci}} &
+  \R{d.seen.full.both.full.plain.macro_mae} {\scriptsize\R{d.seen.full.both.full.plain.macro_mae.ci}} &
+  \R{d.unseen.full.both.full.plain.mae} {\scriptsize\R{d.unseen.full.both.full.plain.mae.ci}} &
+  \R{d.unseen.full.both.full.plain.macro_mae} {\scriptsize\R{d.unseen.full.both.full.plain.macro_mae.ci}}\\
+LDS vs SQINV &
+  \R{d.seen.full.lds.full.sqrt_inv.mae} {\scriptsize\R{d.seen.full.lds.full.sqrt_inv.mae.ci}} &
+  \R{d.seen.full.lds.full.sqrt_inv.macro_mae} {\scriptsize\R{d.seen.full.lds.full.sqrt_inv.macro_mae.ci}} &
+  \R{d.unseen.full.lds.full.sqrt_inv.mae} {\scriptsize\R{d.unseen.full.lds.full.sqrt_inv.mae.ci}} &
+  \R{d.unseen.full.lds.full.sqrt_inv.macro_mae} {\scriptsize\R{d.unseen.full.lds.full.sqrt_inv.macro_mae.ci}}\\
+LDS + FDS vs LDS &
+  \R{d.seen.full.both.full.lds.mae} {\scriptsize\R{d.seen.full.both.full.lds.mae.ci}} &
+  \R{d.seen.full.both.full.lds.macro_mae} {\scriptsize\R{d.seen.full.both.full.lds.macro_mae.ci}} &
+  \R{d.unseen.full.both.full.lds.mae} {\scriptsize\R{d.unseen.full.both.full.lds.mae.ci}} &
+  \R{d.unseen.full.both.full.lds.macro_mae} {\scriptsize\R{d.unseen.full.both.full.lds.macro_mae.ci}}\\
+\midrule
+SQINV vs plain &
+  \R{d.seen.full.sqrt_inv.full.plain.mae} {\scriptsize\R{d.seen.full.sqrt_inv.full.plain.mae.ci}} &
+  \R{d.seen.full.sqrt_inv.full.plain.macro_mae} {\scriptsize\R{d.seen.full.sqrt_inv.full.plain.macro_mae.ci}} &
+  \R{d.unseen.full.sqrt_inv.full.plain.mae} {\scriptsize\R{d.unseen.full.sqrt_inv.full.plain.mae.ci}} &
+  \R{d.unseen.full.sqrt_inv.full.plain.macro_mae} {\scriptsize\R{d.unseen.full.sqrt_inv.full.plain.macro_mae.ci}}\\
+FDS vs plain &
+  \R{d.seen.full.fds.full.plain.mae} {\scriptsize\R{d.seen.full.fds.full.plain.mae.ci}} &
+  \R{d.seen.full.fds.full.plain.macro_mae} {\scriptsize\R{d.seen.full.fds.full.plain.macro_mae.ci}} &
+  \R{d.unseen.full.fds.full.plain.mae} {\scriptsize\R{d.unseen.full.fds.full.plain.mae.ci}} &
+  \R{d.unseen.full.fds.full.plain.macro_mae} {\scriptsize\R{d.unseen.full.fds.full.plain.macro_mae.ci}}\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+\end{center}
+
+\term{Uncertainty}
+Each bootstrap draw resampled whole test sites and, independently, training
+seeds, using the same sites and seeds for both methods and the bins occupied in
+that draw. The intervals therefore include retraining noise as well as site
+variation. The comparisons below the line were exploratory, and none of the
+intervals is adjusted for multiplicity.
+
+\section{Image regions}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\captionof{table}{Test errors by image region in \degC. Each pair of columns compares
+separately fitted models on identical frames. Ground denotes the complement of the
+sky mask.}\label{tab:regions}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+& &\multicolumn{2}{c}{Full scene}&\multicolumn{2}{c}{Sky only}&\multicolumn{2}{c}{Ground only}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+Test set & Method & MAE & Macro & MAE & Macro & MAE & Macro\\
+\midrule
+Familiar & Plain \Lone & \R{seen.full.plain.mae} & \R{seen.full.plain.macro_mae} & \R{seen.sky.plain.mae} & \R{seen.sky.plain.macro_mae} & \R{seen.ground.plain.mae} & \R{seen.ground.plain.macro_mae}\\
+ & SQINV & \R{seen.full.sqrt_inv.mae} & \R{seen.full.sqrt_inv.macro_mae} & \R{seen.sky.sqrt_inv.mae} & \R{seen.sky.sqrt_inv.macro_mae} & \R{seen.ground.sqrt_inv.mae} & \R{seen.ground.sqrt_inv.macro_mae}\\
+ & SQINV + LDS & \R{seen.full.lds.mae} & \R{seen.full.lds.macro_mae} & \R{seen.sky.lds.mae} & \R{seen.sky.lds.macro_mae} & \R{seen.ground.lds.mae} & \R{seen.ground.lds.macro_mae}\\
+ & FDS & \R{seen.full.fds.mae} & \R{seen.full.fds.macro_mae} & \R{seen.sky.fds.mae} & \R{seen.sky.fds.macro_mae} & \R{seen.ground.fds.mae} & \R{seen.ground.fds.macro_mae}\\
+ & LDS + FDS & \R{seen.full.both.mae} & \R{seen.full.both.macro_mae} & \R{seen.sky.both.mae} & \R{seen.sky.both.macro_mae} & \R{seen.ground.both.mae} & \R{seen.ground.both.macro_mae}\\
+\midrule
+Unseen & Plain \Lone & \R{unseen.full.plain.mae} & \R{unseen.full.plain.macro_mae} & \R{unseen.sky.plain.mae} & \R{unseen.sky.plain.macro_mae} & \R{unseen.ground.plain.mae} & \R{unseen.ground.plain.macro_mae}\\
+ & SQINV & \R{unseen.full.sqrt_inv.mae} & \R{unseen.full.sqrt_inv.macro_mae} & \R{unseen.sky.sqrt_inv.mae} & \R{unseen.sky.sqrt_inv.macro_mae} & \R{unseen.ground.sqrt_inv.mae} & \R{unseen.ground.sqrt_inv.macro_mae}\\
+ & SQINV + LDS & \R{unseen.full.lds.mae} & \R{unseen.full.lds.macro_mae} & \R{unseen.sky.lds.mae} & \R{unseen.sky.lds.macro_mae} & \R{unseen.ground.lds.mae} & \R{unseen.ground.lds.macro_mae}\\
+ & FDS & \R{unseen.full.fds.mae} & \R{unseen.full.fds.macro_mae} & \R{unseen.sky.fds.mae} & \R{unseen.sky.fds.macro_mae} & \R{unseen.ground.fds.mae} & \R{unseen.ground.fds.macro_mae}\\
+ & LDS + FDS & \R{unseen.full.both.mae} & \R{unseen.full.both.macro_mae} & \R{unseen.sky.both.mae} & \R{unseen.sky.both.macro_mae} & \R{unseen.ground.both.mae} & \R{unseen.ground.both.macro_mae}\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+\end{center}
+
+\noindent
+At familiar cameras, ground-only plain \Lone{} changed MAE by
+\tc{\R{d.seen.ground.plain.full.plain.mae}} relative to the full scene (95\%
+interval \R{d.seen.ground.plain.full.plain.mae.ci}\,\degC), and sky only by
+\tc{\R{d.seen.sky.plain.full.plain.mae}}
+(\R{d.seen.sky.plain.full.plain.mae.ci}\,\degC). At unseen sites, the sky view
+raised macro MAE by \tc{\R{d.unseen.sky.plain.full.plain.macro_mae}}
+(\R{d.unseen.sky.plain.full.plain.macro_mae.ci}\,\degC), and the ground view's
+interval for MAE included zero
+(\R{d.unseen.ground.plain.full.plain.mae.ci}\,\degC).
+
+Ground pixels can show snow cover and vegetation. Both masked views preserve
+the skyline, and the fraction of sky varies widely between cameras, so either
+view can identify a familiar camera. The comparison cannot isolate the
+contribution of an individual visual cue.
+
+\section{Errors at new sites}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\captionof{table}{Full-scene MAE in \degC{} for each held-out fold, averaged over seeds. Medians and
+the metadata model are fitted on the fold's training sites.}\label{tab:folds}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Method & Fold 1 & Fold 2 & Fold 3 & Fold 4 & Fold 5 & Fold 6\\
+\midrule
+Global median & \R{f.none.global_median.0} & \R{f.none.global_median.1} & \R{f.none.global_median.2} & \R{f.none.global_median.3} & \R{f.none.global_median.4} & \R{f.none.global_median.5}\\
+Season median & \R{f.none.season_median.0} & \R{f.none.season_median.1} & \R{f.none.season_median.2} & \R{f.none.season_median.3} & \R{f.none.season_median.4} & \R{f.none.season_median.5}\\
+Metadata model & \R{f.none.metadata_model.0} & \R{f.none.metadata_model.1} & \R{f.none.metadata_model.2} & \R{f.none.metadata_model.3} & \R{f.none.metadata_model.4} & \R{f.none.metadata_model.5}\\
+Plain \Lone & \R{f.full.plain.0} & \R{f.full.plain.1} & \R{f.full.plain.2} & \R{f.full.plain.3} & \R{f.full.plain.4} & \R{f.full.plain.5}\\
+LDS + FDS & \R{f.full.both.0} & \R{f.full.both.1} & \R{f.full.both.2} & \R{f.full.both.3} & \R{f.full.both.4} & \R{f.full.both.5}\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+\end{center}
+
+\noindent
+The metadata model was the most accurate method in \R{f.meta_best} of \R{f.n}
+folds, and the season median beat both image models in
+\R{f.season_beats_images} (Table~\ref{tab:folds}). LDS + FDS beat plain
+\Lone{} in \R{f.both_beats_plain} folds and had a higher MAE at
+\R{c.unseen.full.both.plain.worse} of \R{c.unseen.full.both.plain.total} cameras.
+
+\term{Temperature extremes}
+Predictions for new sites regressed towards moderate temperatures. The mean
+signed error of plain \Lone{} was \tc{\R{b.unseen.full.plain.cold}} for frames
+below \tc{0} and \tc{\R{b.unseen.full.plain.hot}} for frames at or above
+\tc{30}. For LDS + FDS it was \tc{\R{b.unseen.full.both.cold}} and
+\tc{\R{b.unseen.full.both.hot}}. The overall signed error of LDS + FDS,
+\tc{\R{unseen.full.both.bias}}, hides both.
+
+\section{Conclusion}
+At familiar cameras, weighting rare temperatures more heavily improved average
+accuracy across degrees at a cost in per-frame accuracy. Inverse square-root
+weights accounted for the whole gain, and most of it came from bins with fewer
+than ten test frames. LDS and FDS added nothing detectable. At unseen sites the
+frozen-feature image models did not transfer: they were about as accurate as a
+constant. A model of place, date and hour without pixels beat every image model
+in both protocols, so these images add little beyond what the calendar already
+says. A useful next test would fine-tune the encoder, or ask how many local
+observations correct a camera's offset.
+
+\begingroup
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\bibitem{sky} R.~P. Mihail, S.~Workman, Z.~Bessinger and N.~Jacobs.
+\href{https://mvrl.github.io/pdf/mihail2016sky.pdf}{Sky Segmentation in the Wild: An Empirical Study}.
+\emph{WACV}, 2016. \href{https://cs.valdosta.edu/~rpmihail/skyfinder/}{SkyFinder data and masks}.
+\bibitem{dir} Y.~Yang, K.~Zha, Y.~Chen, H.~Wang and D.~Katabi.
+\href{https://proceedings.mlr.press/v139/yang21m.html}{Delving into Deep Imbalanced Regression}.
+\emph{ICML}, PMLR 139, 11842--11851, 2021.
+\bibitem{code} Y.~Yang. \href{https://github.com/YyzHarry/imbalanced-regression/tree/a6fdc45d45c04e6f5c40f43925bc66e580911084/agedb-dir}{AgeDB-DIR implementation}, commit \texttt{a6fdc45}, 2021.
+\end{thebibliography}
+\endgroup
+\end{document}

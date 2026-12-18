@@ -1,0 +1,502 @@
+{
+  "totals": {
+    "metadata": 94803,
+    "checked_reports": 81890,
+    "inconsistent_temperature": 2,
+    "missing_temperature": 316,
+    "unlisted": 12595,
+    "unchecked_temperature": 2,
+    "conflicting_reports": 0,
+    "eligible": 81890,
+    "relabelled": 20246,
+    "no_timely_report": 26542,
+    "matched": 77481,
+    "missing_features": 4409,
+    "timely": 50939,
+    "duplicate_groups": 52,
+    "duplicate_frames": 143,
+    "retained": 50796
+  },
+  "max_gap_min": 90.0,
+  "matched_gap_quantiles_min": {
+    "50%": 56.0,
+    "75%": 108.8,
+    "90%": 188.1,
+    "99%": 411.1
+  },
+  "cameras": {
+    "65": {
+      "metadata": 3252,
+      "eligible": 3234,
+      "encoded": 3252,
+      "matched": 3234,
+      "timely": 2685,
+      "retained": 2685
+    },
+    "75": {
+      "metadata": 1829,
+      "eligible": 1828,
+      "encoded": 3220,
+      "matched": 1828,
+      "timely": 844,
+      "retained": 844
+    },
+    "162": {
+      "metadata": 3246,
+      "eligible": 3244,
+      "encoded": 3257,
+      "matched": 3244,
+      "timely": 1790,
+      "retained": 1790
+    },
+    "204": {
+      "metadata": 2494,
+      "eligible": 2489,
+      "encoded": 2494,
+      "matched": 2489,
+      "timely": 1361,
+      "retained": 1361
+    },
+    "260": {
+      "metadata": 3225,
+      "eligible": 3224,
+      "encoded": 3238,
+      "matched": 3224,
+      "timely": 2342,
+      "retained": 2342
+    },
+    "623": {
+      "metadata": 3741,
+      "eligible": 3723,
+      "encoded": 3790,
+      "matched": 3723,
+      "timely": 2113,
+      "retained": 2113
+    },
+    "684": {
+      "metadata": 4091,
+      "eligible": 4091,
+      "encoded": 4094,
+      "matched": 4091,
+      "timely": 2252,
+      "retained": 2252
+    },
+    "858": {
+      "metadata": 200,
+      "eligible": 200,
+      "encoded": 200,
+      "matched": 200,
+      "timely": 90,
+      "retained": 90
+    },
+    "861": {
+      "metadata": 945,
+      "eligible": 920,
+      "encoded": 1362,
+      "matched": 918,
+      "timely": 535,
+      "retained": 535
+    },
+    "1093": {
+      "metadata": 869,
+      "eligible": 869,
+      "encoded": 870,
+      "matched": 869,
+      "timely": 410,
+      "retained": 410
+    },
+    "3297": {
+      "metadata": 1390,
+      "eligible": 1267,
+      "encoded": 1781,
+      "matched": 1267,
+      "timely": 959,
+      "retained": 959
+    },
+    "3395": {
+      "metadata": 1269,
+      "eligible": 1268,
+      "encoded": 1269,
+      "matched": 1268,
+      "timely": 1090,
+      "retained": 1090
+    },
+    "3396": {
+      "metadata": 2668,
+      "eligible": 2668,
+      "encoded": 2923,
+      "matched": 2668,
+      "timely": 1857,
+      "retained": 1857
+    },
+    "3837": {
+      "metadata": 3197,
+      "eligible": 3197,
+      "encoded": 3197,
+      "matched": 3197,
+      "timely": 2411,
+      "retained": 2411
+    },
+    "3888": {
+      "metadata": 1626,
+      "eligible": 1626,
+      "encoded": 1624,
+      "matched": 1624,
+      "timely": 1579,
+      "retained": 1535
+    },
+    "4181": {
+      "metadata": 1780,
+      "eligible": 1779,
+      "encoded": 1781,
+      "matched": 1779,
+      "timely": 950,
+      "retained": 938
+    },
+    "4232": {
+      "metadata": 175,
+      "eligible": 175,
+      "encoded": 175,
+      "matched": 175,
+      "timely": 142,
+      "retained": 142
+    },
+    "4584": {
+      "metadata": 1807,
+      "eligible": 1805,
+      "encoded": 1807,
+      "matched": 1805,
+      "timely": 1175,
+      "retained": 1175
+    },
+    "4679": {
+      "metadata": 1090,
+      "eligible": 1090,
+      "encoded": 1090,
+      "matched": 1090,
+      "timely": 911,
+      "retained": 911
+    },
+    "4795": {
+      "metadata": 723,
+      "eligible": 723,
+      "encoded": 725,
+      "matched": 723,
+      "timely": 405,
+      "retained": 405
+    },
+    "4801": {
+      "metadata": 1602,
+      "eligible": 1601,
+      "encoded": 1602,
+      "matched": 1601,
+      "timely": 1348,
+      "retained": 1297
+    },
+    "5020": {
+      "metadata": 2329,
+      "eligible": 2304,
+      "encoded": 2331,
+      "matched": 2302,
+      "timely": 1646,
+      "retained": 1639
+    },
+    "5021": {
+      "metadata": 1034,
+      "eligible": 1022,
+      "encoded": 1035,
+      "matched": 1022,
+      "timely": 702,
+      "retained": 702
+    },
+    "6798": {
+      "metadata": 1800,
+      "eligible": 1795,
+      "encoded": 1800,
+      "matched": 1795,
+      "timely": 1229,
+      "retained": 1229
+    },
+    "7211": {
+      "metadata": 1511,
+      "eligible": 1511,
+      "encoded": 1542,
+      "matched": 1511,
+      "timely": 1133,
+      "retained": 1133
+    },
+    "7233": {
+      "metadata": 1198,
+      "eligible": 1197,
+      "encoded": 1546,
+      "matched": 1183,
+      "timely": 844,
+      "retained": 844
+    },
+    "7371": {
+      "metadata": 1512,
+      "eligible": 1512,
+      "encoded": 1514,
+      "matched": 1512,
+      "timely": 1222,
+      "retained": 1222
+    },
+    "8438": {
+      "metadata": 1059,
+      "eligible": 1059,
+      "encoded": 1013,
+      "matched": 1012,
+      "timely": 670,
+      "retained": 670
+    },
+    "8733": {
+      "metadata": 1796,
+      "eligible": 1791,
+      "encoded": 1778,
+      "matched": 1767,
+      "timely": 981,
+      "retained": 981
+    },
+    "8953": {
+      "metadata": 787,
+      "eligible": 787,
+      "encoded": 800,
+      "matched": 787,
+      "timely": 428,
+      "retained": 428
+    },
+    "9112": {
+      "metadata": 655,
+      "eligible": 655,
+      "encoded": 655,
+      "matched": 655,
+      "timely": 468,
+      "retained": 468
+    },
+    "9291": {
+      "metadata": 1253,
+      "eligible": 1253,
+      "encoded": 1099,
+      "matched": 1099,
+      "timely": 765,
+      "retained": 765
+    },
+    "9483": {
+      "metadata": 939,
+      "eligible": 939,
+      "encoded": 928,
+      "matched": 927,
+      "timely": 705,
+      "retained": 705
+    },
+    "9708": {
+      "metadata": 750,
+      "eligible": 750,
+      "encoded": 750,
+      "matched": 750,
+      "timely": 511,
+      "retained": 511
+    },
+    "9730": {
+      "metadata": 1805,
+      "eligible": 1805,
+      "encoded": 1805,
+      "matched": 1805,
+      "timely": 806,
+      "retained": 806
+    },
+    "10066": {
+      "metadata": 1669,
+      "eligible": 1669,
+      "encoded": 1670,
+      "matched": 1669,
+      "timely": 1259,
+      "retained": 1253
+    },
+    "10870": {
+      "metadata": 1505,
+      "eligible": 1458,
+      "encoded": 1636,
+      "matched": 1310,
+      "timely": 766,
+      "retained": 766
+    },
+    "10917": {
+      "metadata": 3568,
+      "eligible": 3565,
+      "encoded": 0,
+      "matched": 0,
+      "timely": 0,
+      "retained": 0
+    },
+    "11160": {
+      "metadata": 1690,
+      "eligible": 1690,
+      "encoded": 1690,
+      "matched": 1690,
+      "timely": 1213,
+      "retained": 1213
+    },
+    "11331": {
+      "metadata": 1170,
+      "eligible": 1170,
+      "encoded": 1170,
+      "matched": 1170,
+      "timely": 986,
+      "retained": 971
+    },
+    "17218": {
+      "metadata": 1805,
+      "eligible": 1805,
+      "encoded": 1805,
+      "matched": 1805,
+      "timely": 1500,
+      "retained": 1500
+    },
+    "17244": {
+      "metadata": 2392,
+      "eligible": 2390,
+      "encoded": 2392,
+      "matched": 2390,
+      "timely": 1247,
+      "retained": 1247
+    },
+    "18590": {
+      "metadata": 3491,
+      "eligible": 3491,
+      "encoded": 3491,
+      "matched": 3491,
+      "timely": 1667,
+      "retained": 1667
+    },
+    "19106": {
+      "metadata": 860,
+      "eligible": 859,
+      "encoded": 860,
+      "matched": 859,
+      "timely": 771,
+      "retained": 771
+    },
+    "19306": {
+      "metadata": 1275,
+      "eligible": 1275,
+      "encoded": 1820,
+      "matched": 1275,
+      "timely": 638,
+      "retained": 630
+    },
+    "19388": {
+      "metadata": 1808,
+      "eligible": 1789,
+      "encoded": 1808,
+      "matched": 1789,
+      "timely": 1109,
+      "retained": 1109
+    },
+    "19834": {
+      "metadata": 1328,
+      "eligible": 1328,
+      "encoded": 889,
+      "matched": 889,
+      "timely": 424,
+      "retained": 424
+    }
+  },
+  "missing_caches": [
+    "10917"
+  ],
+  "folds": {
+    "0": [
+      "3395",
+      "4181",
+      "9112",
+      "9291",
+      "11160",
+      "17218"
+    ],
+    "1": [
+      "1093",
+      "3396",
+      "3888",
+      "4801",
+      "7211",
+      "10870",
+      "19306"
+    ],
+    "2": [
+      "65",
+      "4795",
+      "8438",
+      "10066",
+      "18590",
+      "19106",
+      "19388"
+    ],
+    "3": [
+      "162",
+      "204",
+      "260",
+      "858",
+      "4232",
+      "4584",
+      "9483",
+      "9730"
+    ],
+    "4": [
+      "623",
+      "3297",
+      "5020",
+      "7233",
+      "8953",
+      "9708",
+      "17244"
+    ],
+    "5": [
+      "75",
+      "684",
+      "861",
+      "6798",
+      "7371",
+      "11331",
+      "19834"
+    ]
+  },
+  "splits": {
+    "seen": {
+      "val": 6354,
+      "gap": 7328,
+      "train": 30409,
+      "test": 6705
+    },
+    "unseen0": {
+      "train": 33872,
+      "val": 8539,
+      "test": 8385
+    },
+    "unseen1": {
+      "val": 8560,
+      "test": 8539,
+      "train": 33697
+    },
+    "unseen2": {
+      "test": 8560,
+      "train": 33825,
+      "val": 8411
+    },
+    "unseen3": {
+      "train": 33942,
+      "test": 8411,
+      "val": 8443
+    },
+    "unseen4": {
+      "train": 33895,
+      "val": 8458,
+      "test": 8443
+    },
+    "unseen5": {
+      "train": 33953,
+      "val": 8385,
+      "test": 8458
+    }
+  }
+}
